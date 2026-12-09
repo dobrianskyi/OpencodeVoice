@@ -2,11 +2,12 @@ import { Schema } from "effect"
 import { createSignal } from "solid-js"
 import { Command, Plugin, SettingsPage, Store, Style } from "@opencode/plugin/gui"
 import { Dictation, isModelId, MODEL_IDS, MODELS, type ModelId } from "./contract"
+import { startCapture, type Capture } from "./capture"
 import { main } from "./main"
 import { mountSendButton, STYLE, typeInto } from "./send-button"
 
 const definition = Plugin.define({
-  os: ["linux"],
+  os: ["linux", "macos"],
   stores: {
     prefs: Store.global(Schema.Struct({ model: Schema.String }), { model: "russian" }),
   },
@@ -26,6 +27,8 @@ export default Plugin.define({
     let session: string | undefined
     // On a new-session draft the plugin API has no composer; then the text is typed into this editor.
     let editor: HTMLElement | undefined
+    // The window's own recording, where main has no PipeWire (macOS).
+    let capture: Capture | undefined
 
     const error = (cause: unknown) =>
       ctx.toast.show({
@@ -59,7 +62,18 @@ export default Plugin.define({
       editor = near
       setPending(true)
       try {
-        await dictation.start({ model: model() })
+        const started = await dictation.start({ model: model() })
+        if (started.capture === "window") {
+          try {
+            capture = await startCapture(120, () => void stop())
+          } catch (cause) {
+            void dictation.cancel().catch(() => {})
+            throw new Error(
+              `Нет доступа к микрофону (${cause instanceof Error ? cause.message : String(cause)}). ` +
+                "На macOS разрешите его для OpenCode в System Settings → Privacy & Security → Microphone.",
+            )
+          }
+        }
       } catch (cause) {
         error(cause)
       } finally {
@@ -68,9 +82,12 @@ export default Plugin.define({
     }
 
     const stop = async () => {
+      if (pending()) return
       setPending(true)
       try {
-        insert((await dictation.stop()).text)
+        const recorded = capture
+        capture = undefined
+        insert((await dictation.stop({ pcm: recorded ? await recorded.stop() : "" })).text)
       } catch (cause) {
         error(cause)
       } finally {
@@ -84,7 +101,11 @@ export default Plugin.define({
       else if (status() === "idle") void start(near ?? document.querySelector<HTMLElement>('[data-component="composer-editor"]') ?? undefined)
     }
 
-    const cancel = () => void dictation.cancel().catch(() => {})
+    const cancel = () => {
+      capture?.cancel()
+      capture = undefined
+      void dictation.cancel().catch(() => {})
+    }
 
     dictation.on("limit", () => void stop())
 

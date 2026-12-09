@@ -81,6 +81,17 @@ export function transcript(stdout: string): string {
   return value.text.trim()
 }
 
+const SILENT = "Звук не записан. Проверьте микрофон и говорите после нажатия кнопки."
+
+/** A WAV in its own temp folder, for samples the window recorded. */
+export function saveWave(pcm: Uint8Array): { wav: string; dispose(): void } {
+  if (pcm.length < RATE) throw new Error(SILENT)
+  const dir = mkdtempSync(path.join(tmpdir(), "opencode-voice-"))
+  const wav = path.join(dir, "audio.wav")
+  writeFileSync(wav, wave(pcm))
+  return { wav, dispose: () => rmSync(dir, { recursive: true, force: true }) }
+}
+
 /** A microphone recording in progress: `pw-record` writes raw samples to a temp file. */
 export class Recording {
   private readonly dir: string
@@ -127,7 +138,7 @@ export class Recording {
     await this.stop()
     if (this.failure) throw new Error(`Не удалось запустить pw-record: ${this.failure.message}`)
     const pcm = readFileSync(this.pcm)
-    if (pcm.length < RATE) throw new Error("Звук не записан. Проверьте микрофон и говорите после нажатия кнопки.")
+    if (pcm.length < RATE) throw new Error(SILENT)
     const wav = path.join(this.dir, "audio.wav")
     writeFileSync(wav, wave(pcm))
     return wav

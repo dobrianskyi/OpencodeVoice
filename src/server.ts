@@ -5,6 +5,18 @@ import { createServer } from "node:net"
 import path from "node:path"
 import { hasProgram, linkCache, RATE, wave, type ServedModel } from "./engine"
 
+/**
+ * Runs `$2 $3…` and stops it when process `$1` exits or the shell is told to stop. `exec` would lose the
+ * watch, so the shell stays as the server's parent; it polls every second.
+ */
+const WATCHDOG = `parent=$1; shift
+"$@" &
+server=$!
+trap 'kill "$server" 2>/dev/null; exit 0' TERM INT HUP
+while kill -0 "$parent" 2>/dev/null && kill -0 "$server" 2>/dev/null; do sleep 1; done
+kill "$server" 2>/dev/null
+wait "$server" 2>/dev/null`
+
 /** The server stops after this long without a dictation, which frees the model's memory. */
 export const IDLE_MS = 30 * 60 * 1000
 
@@ -114,12 +126,15 @@ export class WavoServer {
     linkCache(hub, this.models)
     const port = await freePort()
     const args = ["serve", ...this.models.map((model) => model.name), "--host", "127.0.0.1", "--port", String(port)]
-    // OpenCode may quit without running plugin cleanups, so the kernel ends the server with its parent
-    // (PR_SET_PDEATHSIG through util-linux setpriv) where setpriv exists.
-    const setpriv = hasProgram("setpriv")
+    // OpenCode may quit without running plugin cleanups, so the server must not outlive it. On Linux the
+    // kernel ends it with its parent (PR_SET_PDEATHSIG through util-linux setpriv); elsewhere (macOS) a
+    // shell watches OpenCode's process and stops the server when it is gone.
+    const [command, argv] = hasProgram("setpriv")
+      ? ["setpriv", ["--pdeathsig", "TERM", "--", this.wavo, ...args]]
+      : ["/bin/sh", ["-c", WATCHDOG, "opencode-voice-watchdog", String(process.pid), this.wavo, ...args]]
     const child = spawn(
-      setpriv ? "setpriv" : this.wavo,
-      setpriv ? ["--pdeathsig", "TERM", "--", this.wavo, ...args] : args,
+      command,
+      argv,
       {
         env: { ...process.env, HF_HUB_CACHE: hub, HF_HUB_OFFLINE: "1", WAVO_API_KEY: this.key },
         stdio: ["ignore", "pipe", "pipe"],

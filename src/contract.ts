@@ -46,8 +46,16 @@ export const Dictation = Ipc.define({
     status: Schema.Literals(["idle", "recording", "transcribing"]),
   }),
   methods: {
-    start: { input: Schema.Struct({ model: Schema.String }) },
-    stop: { output: Schema.Struct({ text: Schema.String }) },
+    /**
+     * Starts a dictation. `capture` says who records: `main` with PipeWire on Linux, or `window` with Web Audio
+     * where PipeWire is missing (macOS); then the window passes the samples to `stop`.
+     */
+    start: {
+      input: Schema.Struct({ model: Schema.String }),
+      output: Schema.Struct({ capture: Schema.Literals(["main", "window"]) }),
+    },
+    /** Ends the dictation and returns the text. `pcm`: the window's base64 s16le 16 kHz mono samples, or "". */
+    stop: { input: Schema.Struct({ pcm: Schema.String }), output: Schema.Struct({ text: Schema.String }) },
     cancel: {},
     check: {
       output: Schema.Struct({

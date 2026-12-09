@@ -4,6 +4,7 @@ import { tmpdir } from "node:os"
 import path from "node:path"
 import { test } from "node:test"
 import { findFile, linkCache, searchDirectories, transcript, wave } from "../src/engine.ts"
+import { pcm16 } from "../src/capture.ts"
 
 test("wraps 16 kHz mono samples in a WAV header and drops a half sample", () => {
   const wav = wave(new Uint8Array([0, 2, 4, 8, 16]))
@@ -45,4 +46,10 @@ test("links installed models into a Hugging Face cache layout and repoints moved
   assert.equal(readlinkSync(link), model.file)
   linkCache(hub, [{ ...model, file: path.join(root, "b", "a.gguf") }])
   assert.equal(readlinkSync(link), path.join(root, "b", "a.gguf"))
+})
+
+test("converts window samples to 16-bit little-endian PCM and clips out-of-range values", () => {
+  const pcm = pcm16([new Float32Array([0, 1, -1]), new Float32Array([2, -0.5])], 5)
+  const view = new DataView(pcm.buffer)
+  assert.deepEqual([0, 2, 4, 6, 8].map((offset) => view.getInt16(offset, true)), [0, 32767, -32768, 32767, -16384])
 })

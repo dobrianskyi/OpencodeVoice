@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Installs OpencodeVoice: downloads Wavo and the speech models, then adds this
-# folder to the global OpenCode configuration. Run it from a clone:
+# folder to the global OpenCode configuration. Works on Linux (x86_64,
+# aarch64) and Apple Silicon macOS. Run it from a clone:
 #
 #   ./install.sh                       # Russian and European models
 #   ./install.sh --models all          # every model
@@ -23,7 +24,8 @@ uninstall=0
 force=0
 
 usage() {
-    sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'
+    # The comment block at the top of this file, without the shebang.
+    awk 'NR > 1 && !/^#/ { exit } NR > 1 { sub(/^# ?/, ""); print }' "$0"
     cat <<'EOF'
 
 Options:
@@ -157,17 +159,36 @@ fi
 
 # --- Downloads --------------------------------------------------------------
 
-[[ $(uname -s) == Linux ]] || die "OpencodeVoice records with PipeWire and runs on Linux only."
-for tool in curl sha256sum tar; do command -v "$tool" >/dev/null || die "$tool is required."; done
-command -v pw-record >/dev/null || warn "pw-record (PipeWire) not found: install pipewire to record the microphone."
-command -v setpriv >/dev/null || warn "setpriv (util-linux) not found: the speech server may outlive OpenCode after a crash."
+for tool in curl tar; do command -v "$tool" >/dev/null || die "$tool is required."; done
+if command -v sha256sum >/dev/null; then
+    sha256() { sha256sum "$1" | cut -d' ' -f1; }
+elif command -v shasum >/dev/null; then
+    sha256() { shasum -a 256 "$1" | cut -d' ' -f1; }   # macOS
+else
+    die "sha256sum or shasum is required."
+fi
 
-case $(uname -m) in
-    x86_64) wavo_arch=x86_64 wavo_hash=cbd0a93323bd389e328a19b00c5145fddcd5635e0ea4c3c56d4f157caef74f58 ;;
-    aarch64|arm64) wavo_arch=aarch64 wavo_hash=df27c56fe43a9857dd3668a1b4191c5d692448912c4e80a5303a254a9d576626 ;;
-    *) die "Wavo has no Linux build for $(uname -m)." ;;
-esac
+# Wavo 0.6.0 release builds, with the SHA-256 GitHub publishes for each.
 wavo_version=0.6.0
+case $(uname -s)/$(uname -m) in
+    Linux/x86_64)
+        wavo_build=x86_64-unknown-linux-gnu wavo_hash=cbd0a93323bd389e328a19b00c5145fddcd5635e0ea4c3c56d4f157caef74f58 ;;
+    Linux/aarch64|Linux/arm64)
+        wavo_build=aarch64-unknown-linux-gnu wavo_hash=df27c56fe43a9857dd3668a1b4191c5d692448912c4e80a5303a254a9d576626 ;;
+    Darwin/arm64)
+        wavo_build=aarch64-apple-darwin wavo_hash=73bef04a24a7984a047146e01855429881c3dd1c70b11391f46cccdd69b9457a ;;
+    Darwin/*) die "Wavo runs on Apple Silicon Macs only (no Intel build)." ;;
+    *) die "Wavo has no build for $(uname -s) $(uname -m)." ;;
+esac
+
+if [[ $(uname -s) == Linux ]]; then
+    command -v pw-record >/dev/null ||
+        warn "pw-record (PipeWire) not found: the plugin will record in the OpenCode window instead."
+    command -v setpriv >/dev/null ||
+        warn "setpriv (util-linux) not found: a shell watchdog will stop the speech server with OpenCode."
+else
+    say "macOS: OpenCode will ask once for microphone access on the first dictation."
+fi
 
 # id  file  Hugging Face repository  revision  model SHA-256  LICENSE SHA-256  size
 catalog="\
@@ -190,7 +211,7 @@ existing() {
     return 1
 }
 
-verified() { [[ -f $1 ]] && printf '%s  %s\n' "$2" "$1" | sha256sum --check --status; }
+verified() { [[ -f $1 && $(sha256 "$1") == "$2" ]]; }
 
 work=$(mktemp -d "${TMPDIR:-/tmp}/opencode-voice-install.XXXXXXXX")
 trap 'rm -rf -- "$work"' EXIT
@@ -209,14 +230,16 @@ mkdir -p -- "$target"
 if ((!force)) && found=$(existing wavo); then
     say "Wavo: using $found"
 else
-    say "Downloading Wavo $wavo_version ($wavo_arch)"
-    archive=wavo-v$wavo_version-$wavo_arch-unknown-linux-gnu.tar.gz
+    say "Downloading Wavo $wavo_version ($wavo_build)"
+    archive=wavo-v$wavo_version-$wavo_build.tar.gz
     curl --fail --location --retry 3 --progress-bar -o "$work/$archive" \
         "https://github.com/vladkens/wavo/releases/download/v$wavo_version/$archive"
     verified "$work/$archive" "$wavo_hash" || die "Checksum mismatch for $archive; nothing was installed."
     tar -xzf "$work/$archive" -C "$work" wavo LICENSE
     install -m 755 "$work/wavo" "$target/wavo"
     install -m 644 "$work/LICENSE" "$target/wavo-LICENSE"
+    # curl sets no quarantine flag, but clear one in case the folder was copied from a browser download.
+    [[ $(uname -s) != Darwin ]] || xattr -d com.apple.quarantine "$target/wavo" 2>/dev/null || true
 fi
 
 for id in "${wanted[@]}"; do
