@@ -1,0 +1,27 @@
+{
+  "name": "opencode-voice",
+  "version": "0.1.0",
+  "description": "Offline voice dictation for OpenCode Desktop with Wavo (GigaAM v3, Parakeet)",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./gui-experimental": "./dist/gui-experimental.cjs"
+  },
+  "files": ["dist", "README.md"],
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite build --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test test/"
+  },
+  "devDependencies": {
+    "@opencode/plugin": "2.4.3",
+    "@types/node": "^24.0.0",
+    "effect": "4.1.0",
+    "solid-js": "1.9.17",
+    "typescript": "^5.9.0",
+    "vite": "7.3.7",
+    "vite-plugin-solid": "^2.11.0"
+  }
+}
