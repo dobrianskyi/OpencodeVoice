@@ -11,6 +11,7 @@
   "files": ["dist", "README.md"],
   "scripts": {
     "build": "vite build",
+    "build:rune": "esbuild src/rune.cjs --bundle --platform=neutral --format=cjs --external:@opencode/* --outfile=rune/init.js && esbuild src/rune-worker.ts --bundle --platform=node --format=cjs --target=node20 --outfile=rune/worker.cjs",
     "dev": "vite build --watch",
     "typecheck": "tsc --noEmit",
     "test": "node --test test/"

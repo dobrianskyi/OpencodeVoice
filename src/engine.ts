@@ -172,7 +172,7 @@ export function recognize(wavo: string, model: string, wav: string, signal?: Abo
     child.once("close", (code) => {
       if (code !== 0) {
         const detail = stderr.split("\n").filter((line) => line && !line.startsWith("WARNING")).slice(-3).join(" ")
-        reject(new Error(`Wavo завершился с кодом ${code}${detail ? `: ${detail}` : ""}`))
+        reject(new Error(`Wavo exited with code ${code}${detail ? `: ${detail}` : ""}`))
         return
       }
       try {

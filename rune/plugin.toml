@@ -1,0 +1,8 @@
+id = "opencode-voice"
+name = "OpencodeVoice"
+version = "0.1.0"
+contract = "1.15"
+description = "Offline Wavo dictation for OpenCode Rune"
+
+[[stores]]
+name = "model"

@@ -75,9 +75,9 @@ export class WavoServer {
   }
 
   /** Loads a model into memory with half a second of silence, so the next transcription is fast. */
-  async warm(name: string): Promise<void> {
+  async warm(name: string, signal?: AbortSignal): Promise<void> {
     const silence = new Uint8Array(RATE) // 0.5 s of 16-bit samples
-    await this.post(name, new Blob([wave(silence)], { type: "audio/wav" }))
+    await this.post(name, new Blob([wave(silence)], { type: "audio/wav" }), signal)
   }
 
   async transcribe(name: string, wav: string, signal?: AbortSignal): Promise<string> {
