@@ -33,18 +33,18 @@ export default Plugin.define({
     const error = (cause: unknown) =>
       ctx.toast.show({
         variant: "error",
-        title: "Диктовка",
+        title: "Dictation",
         description: cause instanceof Error ? cause.message : String(cause),
         duration: 8000,
       })
 
     const insert = (text: string) => {
       if (!text) {
-        ctx.toast.show({ title: "Диктовка", description: "Речь не распознана." })
+        ctx.toast.show({ title: "Dictation", description: "No speech detected." })
         return
       }
       if (session && ctx.sessions.current()?.key !== session) {
-        ctx.toast.show({ variant: "error", title: "Диктовка", description: "Текст не вставлен: вы переключили сессию." })
+        ctx.toast.show({ variant: "error", title: "Dictation", description: "Text was not inserted because you switched sessions." })
         return
       }
       const composer = ctx.screen.current()?.composer
@@ -69,8 +69,8 @@ export default Plugin.define({
           } catch (cause) {
             void dictation.cancel().catch(() => {})
             throw new Error(
-              `Нет доступа к микрофону (${cause instanceof Error ? cause.message : String(cause)}). ` +
-                "На macOS разрешите его для OpenCode в System Settings → Privacy & Security → Microphone.",
+              `Microphone access denied (${cause instanceof Error ? cause.message : String(cause)}). ` +
+                "On macOS, allow OpenCode to use the microphone in System Settings → Privacy & Security → Microphone.",
             )
           }
         }
@@ -113,27 +113,27 @@ export default Plugin.define({
 
     ctx.add(Style, STYLE)
 
-    // The model is picked in Settings → Голосовая диктовка, or by right-clicking the microphone.
+    // The model is picked in Settings → Voice dictation, or by right-clicking the microphone.
     ctx.add(SettingsPage, {
       id: ctx.id,
       icon: "outline-wave-audio",
-      title: "Голосовая диктовка",
+      title: "Voice dictation",
       entries: [
-        { id: "opencode-voice-model", title: "Модель распознавания", keywords: "voice dictation model language диктовка модель язык gigaam parakeet" },
+        { id: "opencode-voice-model", title: "Speech recognition model", keywords: "voice dictation model language gigaam parakeet" },
       ],
       render: () => (
         <ctx.ui.SettingsLayout
-          title="Голосовая диктовка"
-          description="Офлайн-распознавание через Wavo. Микрофон у кнопки «Отправить», Ctrl+Shift+Space или /dictate. Текст вставляется в поле ввода и сам не отправляется."
+          title="Voice dictation"
+          description="Offline speech recognition with Wavo. Click the microphone next to Send, press Ctrl+Shift+Space or use /dictate. Text is inserted as a draft and never sent automatically."
         >
           <ctx.ui.SettingsSection>
             <ctx.ui.SettingsRow
               id="opencode-voice-model"
-              title="Модель распознавания"
-              description="Её же можно сменить правым кликом по микрофону."
+              title="Speech recognition model"
+              description="You can also right-click the microphone to change models."
             >
               <ctx.ui.Select
-                label="Модель распознавания"
+                label="Speech recognition model"
                 options={MODEL_IDS.map((id) => ({ value: id, label: MODELS[id].label }))}
                 value={model()}
                 onChange={choose}
@@ -146,10 +146,10 @@ export default Plugin.define({
 
     ctx.add(Command, () => ({
       id: "toggle",
-      title: "Голосовая диктовка: начать или закончить",
-      description: "Записывает микрофон и вставляет распознанный текст в поле ввода",
-      keywords: "voice dictation microphone speech диктовка голос микрофон",
-      group: "Диктовка",
+      title: "Voice dictation: Start or stop recording",
+      description: "Record speech and insert the transcript into the composer",
+      keywords: "voice dictation microphone speech",
+      group: "Dictation",
       section: "prompt" as const,
       bind: "ctrl+shift+space",
       slash: { name: "dictate" },
@@ -159,9 +159,9 @@ export default Plugin.define({
 
     ctx.add(Command, () => ({
       id: "cancel",
-      title: "Голосовая диктовка: отменить запись",
-      keywords: "voice dictation cancel диктовка отмена",
-      group: "Диктовка",
+      title: "Voice dictation: Cancel recording",
+      keywords: "voice dictation cancel",
+      group: "Dictation",
       section: "prompt" as const,
       bind: "escape",
       editable: true as const,
@@ -172,9 +172,9 @@ export default Plugin.define({
     for (const id of MODEL_IDS) {
       ctx.add(Command, () => ({
         id: `model-${id}`,
-        title: `Голосовая диктовка: ${MODELS[id].label}`,
-        keywords: "voice dictation model language диктовка модель язык",
-        group: "Диктовка",
+        title: `Voice dictation: ${MODELS[id].label}`,
+        keywords: "voice dictation model language",
+        group: "Dictation",
         run: () => choose(id),
       }))
     }
@@ -182,12 +182,12 @@ export default Plugin.define({
     void dictation
       .check()
       .then((found) => {
-        const missing = !found.wavo ? "wavo" : !found.recorder ? "pw-record" : found.models.length === 0 ? "модели GGUF" : ""
+        const missing = !found.wavo ? "wavo" : !found.recorder ? "pw-record" : found.models.length === 0 ? "GGUF models" : ""
         if (missing)
           ctx.toast.show({
             variant: "error",
-            title: "Диктовка недоступна",
-            description: `Не найдено: ${missing}. Установите компоненты RivPlayer или положите файлы в ~/.local/share/opencode-voice.`,
+            title: "Dictation unavailable",
+            description: `Missing: ${missing}. Install the RivPlayer components or place the files in ~/.local/share/opencode-voice.`,
             persistent: true,
           })
       })
@@ -200,7 +200,7 @@ export default Plugin.define({
       toggle,
       menu: () => ({
         choices: MODEL_IDS.map((id) => ({ label: MODELS[id].label, checked: id === model(), run: () => choose(id) })),
-        actions: [{ label: "Настройки диктовки…", run: () => ctx.layout.settings(ctx.id) }],
+        actions: [{ label: "Dictation settings…", run: () => ctx.layout.settings(ctx.id) }],
       }),
     })
   },

@@ -265,4 +265,4 @@ if ((configure)); then
 fi
 
 say "Done. Restart OpenCode Desktop, then click the microphone beside Send (or press Ctrl+Shift+Space)."
-printf '    Right-click the microphone or open Settings → Голосовая диктовка to choose the model.\n'
+printf '    Right-click the microphone or open Settings → Voice dictation to choose the model.\n'

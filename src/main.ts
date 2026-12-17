@@ -63,7 +63,7 @@ export const main: Plugin.MainSetup = (ctx) => {
   }
 
   const transcribe = async (wav: string, signal: AbortSignal) => {
-    if (!model) throw new Error("Нет выбранной модели")
+    if (!model) throw new Error("No model selected")
     if (server) {
       try {
         return await server.transcribe(MODELS[model.id].name, wav, signal)
@@ -80,12 +80,12 @@ export const main: Plugin.MainSetup = (ctx) => {
     state: (window) => ({ status: window === owner ? status : "idle" }),
 
     start(input, caller) {
-      if (!isModelId(input.model)) throw new Error(`Неизвестная модель: ${input.model}`)
+      if (!isModelId(input.model)) throw new Error(`Unknown model: ${input.model}`)
       const search = dirs()
       const wavo = findFile("wavo", search)
       const file = findFile(MODELS[input.model].file, search)
       if (!wavo || !file) {
-        throw new Error(`Не найден ${wavo ? MODELS[input.model].file : "wavo"}. Искал в: ${search.join(", ")}`)
+        throw new Error(`Could not find ${wavo ? MODELS[input.model].file : "wavo"}. Searched: ${search.join(", ")}`)
       }
       discard()
       owner = caller.window

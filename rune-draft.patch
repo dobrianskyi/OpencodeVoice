@@ -1,0 +1,74 @@
+--- a/apps/desktop/src/plugin_host/ui/slots.rs
++++ b/apps/desktop/src/plugin_host/ui/slots.rs
+@@ -178,8 +178,16 @@
+ 
+ /// Renders slot `at` with the active `(server, directory)` context as its props.
+ fn context_slots(app: &App, p: &Pal, at: SlotName) -> Vec<El> {
++    context_slots_filtered(app, p, at, |_| true)
++}
++
++fn context_slots_filtered(app: &App, p: &Pal, at: SlotName, include: impl Fn(&str) -> bool) -> Vec<El> {
+     let name = at.as_str();
+-    let Some(found) = some_slots(app, name) else { return Vec::new() };
++    let mut found = find_slots(app, name);
++    found.retain(|(_, _, id, _)| include(id.as_ref()));
++    if found.is_empty() {
++        return Vec::new();
++    }
+     let (server, dir) = active_context(app);
+     let (srv, dir_ref) = (norm_opt_str(Some(server)), norm_opt_str(dir.as_deref()));
+     let ph = hash_of(&(srv, dir_ref));
+@@ -255,8 +263,8 @@
+ }
+ 
+ /// Plugins' `new-session.composer.after` slot content directly below the draft composer.
+-pub fn draft_composer_after_slots(app: &App, p: &Pal) -> Vec<El> {
+-    context_slots(app, p, SlotName::NewSessionComposerAfter)
++pub fn draft_composer_after_slots(app: &App, p: &Pal, above: bool) -> Vec<El> {
++    context_slots_filtered(app, p, SlotName::NewSessionComposerAfter, |id| (id == "voice-draft-pills") == above)
+ }
+ 
+ /// Plugins' `session.message.footer` slot content beneath an assistant turn in the timeline.
+--- a/apps/desktop/src/shell/view/draft.rs
++++ b/apps/desktop/src/shell/view/draft.rs
+@@ -103,7 +103,9 @@
+     // `egg::view::wordmark` with exact `width` (preserving `#3720` splash alignment and egg
+     // pointer geometry) while reusing the entire composer + location subtree untouched.
+     let show_folder = width > 560.0;
+-    let wrap = rune::region_with("draft-composer", (composer_stamp(s, p), show_folder), || {
++    let pills = crate::plugin_host::draft_composer_after_slots(s, p, true);
++    let gap = if pills.is_empty() { 32.0 } else { 8.0 };
++    let wrap = rune::region_with("draft-composer", (composer_stamp(s, p), show_folder, pills.is_empty()), || {
+         #[cfg(not(target_arch = "wasm32"))]
+         {
+             let egg = s.kernel.slots.untracked(&crate::egg::EGG).live.is_some();
+@@ -113,7 +115,7 @@
+             let wrap = col()
+                 .key("draft-composer")
+                 .w_full()
+-                .mt(32.0)
++                .mt(gap)
+                 .gap(4.0)
+                 .child(composer)
+                 .child(tray)
+@@ -124,17 +126,18 @@
+         col()
+             .key("draft-composer")
+             .w_full()
+-            .mt(32.0)
++            .mt(gap)
+             .gap(4.0)
+             .child(composer(s, p).max_w(880.0))
+             .child(super::draft_location::location(s, p, show_folder))
+     });
+-    let after = crate::plugin_host::draft_composer_after_slots(s, p);
++    let after = crate::plugin_host::draft_composer_after_slots(s, p, false);
+     let content = col()
+         .key("draft-content")
+         .w_full()
+         .max_w(880.0)
+         .child(crate::egg::view::wordmark(s, p, width, above_h.map(|a| 48.0 + a), p.dark))
++        .children((!pills.is_empty()).then(|| col().key("voice-pills").w_full().mt(32.0).children(pills)))
+         .child(wrap)
+         .children((!after.is_empty()).then(|| col().key("plugin-draft-composer-after").w_full().mt(12.0).gap(8.0).children(after)));
+     let above = match above_h {

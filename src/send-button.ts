@@ -91,7 +91,7 @@ function openMenu(anchor: HTMLElement, { choices, actions }: Menu): () => void {
   menu.setAttribute("role", "menu")
   const heading = document.createElement("div")
   heading.setAttribute("role", "presentation")
-  heading.textContent = "Модель распознавания"
+  heading.textContent = "Speech recognition model"
   menu.append(heading)
   const close = () => {
     menu.remove()
@@ -147,7 +147,7 @@ export function mountSendButton(options: SendButtonOptions): void {
   const paint = (button: HTMLButtonElement) => {
     const state = options.busy() && options.status() === "idle" ? "transcribing" : options.status()
     const title =
-      state === "recording" ? "Остановить и распознать" : state === "transcribing" ? "Распознаю…" : `Диктовка (${options.label()}) · Ctrl+Shift+Space · правый клик: модель`
+      state === "recording" ? "Stop and transcribe" : state === "transcribing" ? "Transcribing…" : `Dictation (${options.label()}) · Ctrl+Shift+Space · Right-click to choose a model`
     button.dataset.state = state
     button.setAttribute("aria-label", title)
     button.title = title

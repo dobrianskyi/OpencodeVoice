@@ -8,14 +8,14 @@ export const MODELS = {
     name: "gigaam-v3",
     repo: "handy-computer/gigaam-v3-e2e-rnnt-gguf",
     short: "RU",
-    label: "Русский · GigaAM v3",
+    label: "Russian · GigaAM v3",
   },
   european: {
     file: "parakeet-ultra-Q8_0.gguf",
     name: "parakeet-ultra",
     repo: "handy-computer/parakeet-ultra-gguf",
     short: "EU",
-    label: "Европейские языки · Parakeet Ultra",
+    label: "European languages · Parakeet Ultra",
   },
   english: {
     file: "parakeet-tdt-0.6b-v2-Q8_0.gguf",

@@ -85,7 +85,7 @@ function transcript(stdout) {
   if (typeof value.text !== "string") throw new Error("Wavo returned no transcript.");
   return value.text.trim();
 }
-var SILENT = "\u0417\u0432\u0443\u043A \u043D\u0435 \u0437\u0430\u043F\u0438\u0441\u0430\u043D. \u041F\u0440\u043E\u0432\u0435\u0440\u044C\u0442\u0435 \u043C\u0438\u043A\u0440\u043E\u0444\u043E\u043D \u0438 \u0433\u043E\u0432\u043E\u0440\u0438\u0442\u0435 \u043F\u043E\u0441\u043B\u0435 \u043D\u0430\u0436\u0430\u0442\u0438\u044F \u043A\u043D\u043E\u043F\u043A\u0438.";
+var SILENT = "No audio recorded. Check your microphone and start speaking after pressing the button.";
 function saveWave(pcm) {
   if (pcm.length < RATE) throw new Error(SILENT);
   const dir = (0, import_node_fs.mkdtempSync)(import_node_path.default.join((0, import_node_os.tmpdir)(), "opencode-voice-"));
@@ -149,14 +149,14 @@ var MODELS = {
     name: "gigaam-v3",
     repo: "handy-computer/gigaam-v3-e2e-rnnt-gguf",
     short: "RU",
-    label: "\u0420\u0443\u0441\u0441\u043A\u0438\u0439 \xB7 GigaAM v3"
+    label: "Russian \xB7 GigaAM v3"
   },
   european: {
     file: "parakeet-ultra-Q8_0.gguf",
     name: "parakeet-ultra",
     repo: "handy-computer/parakeet-ultra-gguf",
     short: "EU",
-    label: "\u0415\u0432\u0440\u043E\u043F\u0435\u0439\u0441\u043A\u0438\u0435 \u044F\u0437\u044B\u043A\u0438 \xB7 Parakeet Ultra"
+    label: "European languages \xB7 Parakeet Ultra"
   },
   english: {
     file: "parakeet-tdt-0.6b-v2-Q8_0.gguf",

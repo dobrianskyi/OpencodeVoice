@@ -1,43 +1,33 @@
 # OpencodeVoice
 
-Офлайн-диктовка для [OpenCode Desktop](https://opencode.ai) на Linux и macOS (Apple Silicon). Рядом с кнопкой «Отправить» появляется микрофон. Нажали, говорите, нажали ещё раз: распознанный текст вставится в поле ввода. Сам он не отправляется.
+Offline voice dictation for [OpenCode Desktop](https://opencode.ai) on Linux and Apple Silicon Macs. Start recording, speak, then stop to insert the transcript into the composer. [Wavo](https://github.com/vladkens/wavo) runs on your CPU or GPU. Audio stays on your computer.
 
-Речь распознаёт [Wavo](https://github.com/vladkens/wavo) прямо на компьютере, на видеокарте или процессоре. Звук никуда не отправляется.
+## OpenCode Rune
 
-| Модель | Файл | Для чего | Размер |
-| --- | --- | --- | --- |
-| RU (по умолчанию) | `gigaam-v3-e2e-rnnt-Q8_0.gguf` | русская речь, GigaAM v3 | 0,27 ГБ |
-| EU | `parakeet-ultra-Q8_0.gguf` | европейские языки, Parakeet Ultra | 0,74 ГБ |
-| EN | `parakeet-tdt-0.6b-v2-Q8_0.gguf` | английский, Parakeet TDT v2 | 0,73 ГБ |
-
-## Установка для OpenCode Rune
-
-Нужны OpenCode Rune с API плагинов 1.15 (проверена сборка `dev-590`), Node.js 20+ и локальные Wavo и модель. На Linux повторно используются установленные модели RivPlayer и OpenChat. Если их ещё нет, загрузите английскую модель командой `./install.sh --no-config --models english`. Для многоязычной модели укажите `--models european`.
+Requires Rune plugin API 1.15 (tested with `dev-590`), Node.js 20+, Wavo and a local model. On Linux the plugin can reuse models installed by RivPlayer or OpenChat.
 
 ```sh
+git clone https://github.com/dobrianskyi/OpencodeVoice.git
+cd OpencodeVoice
+./install.sh --no-config --models english  # Skip if already installed; use european for multilingual speech
 ./install-rune.sh
 ```
 
-После установки перезапустите Rune или откройте Settings → Extensions → Plugins и перезагрузите плагин. При первом запуске Rune попросит разрешение.
+Reload and approve the plugin in Settings → Extensions → Plugins. To update, run `git pull --ff-only` and `./install-rune.sh` again. The installer copies the bundled plugin, icons and worker.
 
-Над полем ввода открытой сессии стоят две квадратные пилюли: **⚪** (запись) и рядом **↑** (отправить). Рука может всё время оставаться у них. В пилюлях символы, а не иконки: пилюлю с иконкой Rune рисует шире, с местом под подпись справа. Состояния записи — эмодзи одной ширины, потому что цвет Rune даёт только иконкам, а не подписи; поэтому пилюля записи чуть шире стрелки.
+- **⚪ Record** starts recording. Click **🟥** to stop and insert the transcript without sending it. **⏳** means transcription is in progress. Press `Esc` to cancel.
+- **↑ Send** sends the composer's text. During recording it stops, transcribes and inserts the speech first. It uses the selected model and delivery mode with `POST /api/session/{id}/prompt`. For a new draft, it creates and opens a session in the draft folder. This shortcut sends text only; use Rune's own Send button for attachments.
+- **Ctrl+Shift+Space** or **/dictate** starts and stops recording.
+- Choose **English · Parakeet TDT v2** (default) or **Multilingual · Parakeet Ultra** under Settings → Plugins → Voice dictation model, on the Voice dictation settings page, or with **Voice dictation: Choose model**. You can also right-click the recording button in a new draft. Rune does not forward right-clicks on existing session controls.
 
-- **Клик по ⚪** начинает запись, пилюля становится красным квадратом **🟥**. Клик по 🟥 останавливает запись и вставляет текст в поле ввода, ничего не отправляя. Пока идёт распознавание, на пилюле **⏳**. `Esc` отменяет запись.
-- **Стрелка «отправить»** всегда отправляет сообщение через API сервера OpenCode (`POST /api/session/{id}/prompt`), с моделью и режимом доставки, выбранными в поле ввода. Если идёт запись, она сначала останавливает её, распознаёт и вставляет текст, потом отправляет. Из новой сессии плагин сначала создаёт сессию в папке черновика и открывает её. Вложения из поля ввода (файлы, картинки) так не отправляются, только текст.
-- **В новой сессии** у Rune нет ряда пилюль, поэтому под полем ввода стоит такая же компактная кнопка с микрофоном, и рядом белая кнопка отправки.
-- **Модель** (**English · Parakeet TDT v2** по умолчанию или **Multilingual · Parakeet Ultra**) выбирается в строке **Voice dictation model** в Settings → Plugins, на странице настроек плагина **Voice dictation** (её находит поиск по настройкам по словам «model», «voice», «dictation»), командой «Voice dictation: Choose model» или правым кликом по кнопке в новой сессии. Над полем ввода правый клик недоступен: эти пилюли рисует Rune, и правый клик до плагина не доходит.
-- `Ctrl+Shift+Space` и `/dictate` запускают и останавливают запись с клавиатуры.
+The compact controls use single characters because Rune reserves space for a label after an icon. They appear above the composer in sessions and below it in new drafts. To move the draft controls above the composer in a custom Rune build, run `git apply /path/to/OpencodeVoice/rune-draft.patch` in the Rune source tree before building.
 
-Текст вставляется в черновик без отправки. Иконки плагина лежат в `rune/icons/` и копируются установщиком.
+## OpenCode Desktop (Electron)
 
-Для обновления запустите `./install-rune.sh` из обновлённого клона. Если меняли исходники, сначала выполните `npm run build:rune`.
+Requires OpenCode Desktop 2.4+, `curl` and `python3`.
 
-## Установка для OpenCode Desktop (Electron)
-
-Нужны OpenCode Desktop 2.4 или новее, `curl` и `python3`.
-
-- **Linux** (x86_64, aarch64): звук пишется через PipeWire (`pw-record`). Без PipeWire запись идёт в окне OpenCode, как на macOS.
-- **macOS** (только Apple Silicon: у Wavo нет сборки под Intel): звук пишется в окне OpenCode через Web Audio. При первой диктовке macOS спросит разрешение на микрофон. Если доступ отклонён, включите его в System Settings → Privacy & Security → Microphone.
+- **Linux** (x86_64, aarch64): captures audio using PipeWire (`pw-record`) or Web Audio when PipeWire is unavailable.
+- **macOS** (Apple Silicon only; Wavo has no Intel build): captures audio through Web Audio. Allow OpenCode to use the microphone when prompted or in System Settings → Privacy & Security → Microphone.
 
 ```sh
 git clone https://github.com/dobrianskyi/OpencodeVoice.git
@@ -45,86 +35,85 @@ cd OpencodeVoice
 ./install.sh
 ```
 
-Что делает скрипт:
+The installer downloads Wavo 0.6.0 from GitHub and models from Hugging Face to `~/.local/share/opencode-voice`. It checks pinned SHA-256 hashes and reuses existing files. It registers the checkout in `plugins` in `~/.config/opencode/opencode.jsonc` or `opencode.json`, preserving comments and other settings and saving a `*.bak` copy.
 
-1. Скачивает Wavo 0.6.0 под вашу систему с GitHub, а модели — с Hugging Face. Всё кладёт в `~/.local/share/opencode-voice` и сверяет каждый файл с закреплённой SHA-256. Файлы, которые уже есть (например, из RivPlayer в `/usr/lib/rivplayer`), повторно не скачиваются.
-2. Добавляет папку клона в `plugins` глобального `~/.config/opencode/opencode.jsonc` (или `opencode.json`). Комментарии и остальные настройки сохраняются, прежний файл остаётся рядом как `*.bak`.
-
-Затем перезапустите OpenCode Desktop. Плагин виден в Settings → Extensions → Plugins.
-
-Параметры:
+| Model | File | Language | Size |
+| --- | --- | --- | --- |
+| GigaAM v3 (default) | `gigaam-v3-e2e-rnnt-Q8_0.gguf` | Russian | 0.27 GB |
+| Parakeet Ultra | `parakeet-ultra-Q8_0.gguf` | European languages | 0.74 GB |
+| Parakeet TDT v2 | `parakeet-tdt-0.6b-v2-Q8_0.gguf` | English | 0.73 GB |
 
 ```sh
-./install.sh --models all              # все три модели (по умолчанию russian,european)
-./install.sh --models english          # только английская
-./install.sh --dir ~/models/speech     # своя папка; скрипт передаст её плагину
-./install.sh --no-config               # только скачать, конфигурацию не трогать
-./install.sh --uninstall               # убрать плагин из конфигурации (файлы остаются)
+./install.sh --models all           # All three; default: russian,european
+./install.sh --models english       # English only
+./install.sh --dir ~/models/speech  # Custom directory, passed to the plugin
+./install.sh --no-config            # Download only
+./install.sh --uninstall            # Remove registration; keep files
 ```
 
-Папку клона не перемещайте: OpenCode загружает плагин из неё (`dist/gui-experimental.cjs`). Обновление: `git pull`. Собранный `dist/` лежит в репозитории, поэтому Node.js для установки не нужен.
+Reopen Desktop and check Settings → Extensions → Plugins. Keep the checkout in place: Desktop loads `dist/gui-experimental.cjs` directly. The bundle is committed, so installation does not require Node.js. Update with `git pull --ff-only`.
 
-## Управление
+### Controls
 
-- **Микрофон у кнопки «Отправить»**: начать и закончить запись. Во время записи кнопка красная, во время распознавания крутится индикатор.
-- **Правый клик по микрофону**: выбор модели и переход в настройки.
-- **Settings → Голосовая диктовка**: выбор модели.
-- **Ctrl+Shift+Space** или `/dictate`: начать и закончить запись с клавиатуры.
-- **Escape** во время записи: отменить запись без распознавания.
-- В палитре команд: «Голосовая диктовка: …», в том числе выбор модели.
+- Click the microphone next to Send to start or stop recording. It turns red while recording and shows a spinner while transcribing.
+- Right-click the microphone or open Settings → Voice dictation to change the model.
+- Use `Ctrl+Shift+Space`, `/dictate` or the **Voice dictation** commands in the palette. Change bindings in Settings → Shortcuts.
+- Press `Esc` while recording to discard the audio without transcribing it.
 
-Сочетания клавиш можно поменять в Settings → Shortcuts. Одна запись длится до 2 минут (16 кГц, моно). Временный звук удаляется после распознавания.
+Recordings are limited to two minutes (16 kHz, mono). Temporary audio is deleted after transcription.
 
-## Скорость: модель держится в памяти
+### Model lifetime
 
-При первой записи плагин запускает `wavo serve` на `127.0.0.1` со случайным портом и случайным ключом. Пока вы говорите, сервер загружает выбранную модель, поэтому после «стоп» текст приходит за десятки миллисекунд, а не через полсекунды: на дискретной видеокарте фраза около 5 секунд распознаётся за 30–90 мс, а загрузка модели занимает 0,3–0,6 с.
+The first recording starts `wavo serve` on `127.0.0.1` with a random port and key. The model loads while you speak. On a discrete GPU a five-second phrase took 30–90 ms to transcribe after a 0.3–0.6 s model load.
 
-- После **30 минут без диктовки** сервер останавливается, память освобождается. Следующая запись поднимет его снова.
-- Сервер завершается вместе с OpenCode, даже если тот закрылся аварийно. На Linux это делает ядро (`setpriv --pdeathsig` из util-linux), на macOS — маленький сторож на `sh`, который раз в секунду проверяет, жив ли OpenCode.
-- Если сервер не запустился или упал, запись распознаётся разовым `wavo run`. Это медленнее, но текст не теряется.
-- `wavo serve` ищет модели только по имени в кеше Hugging Face. Плагин строит такой кеш в `~/.cache/opencode-voice/hf` из символических ссылок на найденные GGUF-файлы, ничего не копирует и не скачивает.
+- After 30 minutes of inactivity the server releases the model and exits. The next recording starts it again.
+- The server exits with OpenCode, even after a crash. Linux uses `setpriv --pdeathsig` from util-linux; macOS uses an `sh` watchdog that checks once per second.
+- If the server fails, the plugin retries with `wavo run` for that recording.
+- `wavo serve` looks up models by name in the Hugging Face cache. The plugin creates symlinks in `~/.cache/opencode-voice/hf` without copying or downloading model files.
 
-## Где плагин ищет wavo и модели
+### Wavo and model lookup
 
-По порядку, берётся первая найденная копия каждого файла:
+The first match for each file wins:
 
-1. `options.directory` из конфигурации плагина;
-2. `$OPENCODE_VOICE_DIR`;
-3. `~/.local/share/opencode-voice` (сюда скачивает `install.sh`);
-4. `/usr/lib/rivplayer` (пакеты `rivplayer-wavo` и `rivplayer-model-*`);
-5. `~/.local/share/openchat-desktop/speech`.
+1. `options.directory` in the plugin configuration
+2. `$OPENCODE_VOICE_DIR`
+3. `~/.local/share/opencode-voice` (installer default)
+4. `/usr/lib/rivplayer` (`rivplayer-wavo` and `rivplayer-model-*`)
+5. `~/.local/share/openchat-desktop/speech`
 
-Вручную плагин подключается так, где `/path/to/OpencodeVoice` — папка клона:
+For manual registration, replace `/path/to/OpencodeVoice` with the checkout directory:
 
 ```jsonc
 {
   "plugins": ["/path/to/OpencodeVoice"]
-  // или со своей папкой моделей:
+  // Alternatively, specify a model directory:
   // "plugins": [{ "package": "/path/to/OpencodeVoice", "options": { "directory": "~/models/speech" } }]
 }
 ```
 
-## Как устроено
+## Development
 
-- `src/gui.tsx` — часть для окна: страница настроек, команды, вставка текста через `screen.composer`.
-- `src/send-button.ts` — кнопка у «Отправить» и её меню по правому клику. В GUI API 2.4 нет слота рядом с этой кнопкой, поэтому плагин находит `[data-slot="composer-actions"]` и ставит свою кнопку перед тем её дочерним элементом, где лежит `[data-action="composer-submit"]`: когда кнопка «Отправить» активна, она обёрнута в подсказку. Если OpenCode переименует эти атрибуты, кнопка не появится, а горячая клавиша, `/dictate` и настройки продолжат работать.
-- `src/main.ts`, `src/engine.ts` — основной процесс Electron: запись `pw-record` → WAV → распознавание.
-- `src/capture.ts` — запись в окне через Web Audio (macOS и Linux без PipeWire); звук передаётся в основной процесс.
-- `src/server.ts` — `wavo serve`: запуск, прогрев, остановка после простоя; при сбое откат на `wavo run`.
-- `install.sh` — загрузка Wavo и моделей, подключение к OpenCode.
+- `src/rune.cjs` and `src/rune-worker.ts`: Rune controls and Wavo worker.
+- `src/gui.tsx`: Electron settings, commands and insertion through `screen.composer`.
+- `src/send-button.ts`: microphone and context menu. GUI API 2.4 has no slot beside Send. The plugin finds `[data-slot="composer-actions"]` and inserts the microphone before the child containing `[data-action="composer-submit"]`, including its tooltip wrapper. If the markup changes, shortcuts, `/dictate` and settings still work.
+- `src/main.ts`, `src/engine.ts`: Electron main process, recording, WAV conversion and transcription.
+- `src/capture.ts`: Web Audio capture in the window and transfer to the main process.
+- `src/server.ts`: server startup, warmup, idle shutdown and fallback.
+- `install.sh`: downloads and Electron registration.
 
-GUI-плагины OpenCode пока экспериментальные (`./gui-experimental`). Плагин проверен на OpenCode Desktop 2.4.3 под Linux. Под macOS проверены отдельные части: запись в окне (на Linux, в режиме `OPENCODE_VOICE_CAPTURE=window`), сторож сервера и контрольная сумма Wavo для macOS. На настоящем Mac плагин целиком пока не запускался.
-
-## Разработка
+The Electron GUI API (`./gui-experimental`) is experimental. Tested on Linux with OpenCode Desktop 2.4.3. The window capture path was tested on Linux using `OPENCODE_VOICE_CAPTURE=window`. The watchdog and macOS Wavo checksum were checked separately; a full macOS run is still pending.
 
 ```sh
-npm install
+npm ci
 npm run typecheck
-npm test          # node --test
-npm run build     # пересобрать dist/ (закоммитьте его вместе с исходниками)
-npm run dev       # пересборка dist/ при изменениях
+npm test
+npm run build:rune
+npm run build
+npm run dev  # Watch Electron sources
 ```
 
-## Лицензии
+Commit rebuilt bundles with source changes.
 
-Wavo распространяется по лицензии MIT. У моделей свои лицензии: `install.sh` кладёт их рядом с моделями как `*-LICENSE`.
+## Licenses
+
+Wavo uses the MIT license. Each model has its own license; `install.sh` saves it next to the model as `*-LICENSE`.

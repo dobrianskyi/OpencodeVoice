@@ -47,14 +47,14 @@ var init_models = __esm({
         name: "gigaam-v3",
         repo: "handy-computer/gigaam-v3-e2e-rnnt-gguf",
         short: "RU",
-        label: "\u0420\u0443\u0441\u0441\u043A\u0438\u0439 \xB7 GigaAM v3"
+        label: "Russian \xB7 GigaAM v3"
       },
       european: {
         file: "parakeet-ultra-Q8_0.gguf",
         name: "parakeet-ultra",
         repo: "handy-computer/parakeet-ultra-gguf",
         short: "EU",
-        label: "\u0415\u0432\u0440\u043E\u043F\u0435\u0439\u0441\u043A\u0438\u0435 \u044F\u0437\u044B\u043A\u0438 \xB7 Parakeet Ultra"
+        label: "European languages \xB7 Parakeet Ultra"
       },
       english: {
         file: "parakeet-tdt-0.6b-v2-Q8_0.gguf",
@@ -106,9 +106,7 @@ var { encodeBytes: encodeBytes2 } = (init_wire(), __toCommonJS(wire_exports));
 var LIMIT = 120;
 var DEFAULT_MODEL = "english";
 var MIC_ICON = "mic";
-var WAVE_ICON = "mic-wave";
 var BUTTON_KEY = "voice-mic";
-var SEND_ICON = "send";
 var alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 var PAIRS = [];
 for (let i = 0; i < 4096; i++) PAIRS.push(alphabet[i >> 6] + alphabet[i & 63]);
@@ -402,32 +400,33 @@ module.exports = plugin.defineWindow((ctx) => {
     else if (picked === "settings") layout.OpenSettings("dictation");
   }
   const menuError = (error) => toast.Error("Voice dictation", String(error.message || error));
-  const icon = () => job?.status === "recording" ? WAVE_ICON : MIC_ICON;
+  function micLabel(status) {
+    if (status === "transcribing") return "\u23F3";
+    return status === "recording" || status === "starting" ? "\u{1F7E5}" : "\u26AA";
+  }
   function draftButton() {
     const status = job?.status;
     const recording = status === "recording";
     const busy = status === "starting" || status === "transcribing";
-    return ui.row({
-      key: "draft-dictation",
-      gap: 0,
-      align: "center",
+    const pill = {
+      direction: "row",
       h: 28,
-      radius: 6,
-      clip: 6,
-      fill: recording ? "status-danger-bg" : "surface-1",
-      border: recording ? "status-danger" : "border-weak"
-    }, [
+      w: 28,
+      center: true,
+      radius: 14,
+      role: "button",
+      fill: "surface-1",
+      border: "border-weak",
+      hover: "surface-hover",
+      press: "surface-press",
+      cursor: "pointer"
+    };
+    return ui.row({ key: "draft-dictation", gap: 6, align: "center" }, [
       ui.frame({
+        ...pill,
         key: BUTTON_KEY,
-        direction: "row",
-        h: "full",
-        w: 28,
-        center: true,
-        cursor: busy ? "default" : "pointer",
-        hover: busy ? void 0 : "surface-hover",
-        press: "surface-press",
         disabled: busy,
-        role: "button",
+        cursor: busy ? "default" : "pointer",
         label: recording ? "Stop dictation" : "Start dictation",
         help: recording ? "Stop and insert \xB7 Esc cancels" : `Dictate \xB7 ${RUNE_MODELS2[selectedModel()]}`,
         onPress: () => {
@@ -436,24 +435,16 @@ module.exports = plugin.defineWindow((ctx) => {
         onContextMenu: () => {
           openMenu().catch(menuError);
         }
-      }, [
-        busy ? ui.loader({ size: 14 }) : ui.icon(icon(), { size: 16, color: recording ? "status-danger" : "icon-base" })
-      ]),
+      }, [ui.text(micLabel(status), { size: 13 })]),
       ui.frame({
+        ...pill,
         key: "draft-send",
-        direction: "row",
-        h: "full",
-        w: 28,
-        center: true,
-        cursor: "pointer",
-        fill: "surface-inverse",
-        role: "button",
         label: recording ? "Stop and send" : "Send",
         help: recording ? "Stop, insert the text and send it" : "Send the message",
         onPress: () => {
           stopAndSend();
         }
-      }, [ui.icon(SEND_ICON, { size: 15, color: "bg-base" })])
+      }, [ui.text("\u2191", { size: 14 })])
     ]);
   }
   tabs.Changed.Connect(() => changed.Fire());
@@ -482,10 +473,7 @@ module.exports = plugin.defineWindow((ctx) => {
       changed.Version();
       const status = job?.status;
       return {
-        // The host colors only icons, never a label, and an icon pads the capsule for a label it lacks. So the
-        // states are emoji, all one width so the capsule keeps its size: white, a red square while recording,
-        // an hourglass while transcribing.
-        label: status === "transcribing" ? "\u23F3" : status === "recording" || status === "starting" ? "\u{1F7E5}" : "\u26AA",
+        label: micLabel(status),
         tone: status === "recording" || status === "starting" ? "danger" : void 0,
         title: status === "recording" ? "Stop dictation and insert the text" : `Voice dictation \xB7 ${RUNE_MODELS2[selectedModel()]}`
       };
@@ -510,7 +498,7 @@ module.exports = plugin.defineWindow((ctx) => {
     }
   });
   ctx.AddSlot({
-    id: "draft-mic",
+    id: "voice-draft-pills",
     at: "new-session.composer.after",
     render: (view) => view.Memo("draft-mic", `${changed.Version()}:${model.Version()}`, draftButton)
   });
@@ -521,7 +509,7 @@ module.exports = plugin.defineWindow((ctx) => {
     id: "dictation-model-row",
     title: "Voice dictation model",
     description: "The offline speech model the dictation buttons above the composer use.",
-    keywords: "voice dictation model speech wavo parakeet english multilingual microphone \u0433\u043E\u043B\u043E\u0441 \u0434\u0438\u043A\u0442\u043E\u0432\u043A\u0430 \u043C\u043E\u0434\u0435\u043B\u044C",
+    keywords: "voice dictation model speech wavo parakeet english multilingual microphone",
     render: (view) => view.Memo("model-row", model.Version(), modelSelect)
   });
   ctx.AddSettingsPage({
@@ -532,7 +520,7 @@ module.exports = plugin.defineWindow((ctx) => {
       id: "dictation-model",
       title: "Voice dictation model",
       description: "English or multilingual speech recognition",
-      keywords: "voice dictation model speech wavo parakeet english multilingual microphone \u0433\u043E\u043B\u043E\u0441 \u0434\u0438\u043A\u0442\u043E\u0432\u043A\u0430 \u043C\u043E\u0434\u0435\u043B\u044C"
+      keywords: "voice dictation model speech wavo parakeet english multilingual microphone"
     }],
     description: "Offline speech recognition with Wavo. Text is inserted as a draft and never sent automatically.",
     render: (view) => view.Memo("settings", model.Version(), () => ui.settingsList({}, [

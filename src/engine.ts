@@ -81,7 +81,7 @@ export function transcript(stdout: string): string {
   return value.text.trim()
 }
 
-const SILENT = "Звук не записан. Проверьте микрофон и говорите после нажатия кнопки."
+const SILENT = "No audio recorded. Check your microphone and start speaking after pressing the button."
 
 /** A WAV in its own temp folder, for samples the window recorded. */
 export function saveWave(pcm: Uint8Array): { wav: string; dispose(): void } {
@@ -136,7 +136,7 @@ export class Recording {
   /** Stops the recorder and returns the WAV file it captured. */
   async finish(): Promise<string> {
     await this.stop()
-    if (this.failure) throw new Error(`Не удалось запустить pw-record: ${this.failure.message}`)
+    if (this.failure) throw new Error(`Could not start pw-record: ${this.failure.message}`)
     const pcm = readFileSync(this.pcm)
     if (pcm.length < RATE) throw new Error(SILENT)
     const wav = path.join(this.dir, "audio.wav")
